@@ -26,4 +26,6 @@ struct Segmentace
 };
 
 // Celá segmentace jednoho snímku (parametry viz parametry.h)
+//   const Obrazek& = konstantní REFERENCE: funkce pracuje přímo s originálem
+//   (obrázek se nekopíruje -> rychlé), const zaručuje, že ho nezmění.
 Segmentace segmentuj(const Obrazek& snimek);

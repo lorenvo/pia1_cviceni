@@ -29,6 +29,7 @@
 #pragma once
 #include "obrazek.h"
 #include "segmentace.h"
+#include "model_pohybu.h"
 #include <vector>
 
 // Jedna poloha buňky v čase
@@ -48,11 +49,10 @@ struct Trajektorie
 //   primost  = posunuti / draha (1 = přímý pohyb, ~0 = náhodné bloudění)
 struct Statistika { double draha = 0, posunuti = 0, rychlost = 0, primost = 0; };
 
-// Model pohybu
-enum class Model { Brown, Perzistentni };
-
-// Nasimuluje pohyb všech buněk; vrátí jejich trajektorie
-std::vector<Trajektorie> simulujPohyb(const std::vector<Bunka>& bunky, Model model,
+// Nasimuluje pohyb všech buněk zvoleným modelem; vrátí jejich trajektorie
+//   const ModelPohybu& = reference na ZÁKLADNÍ třídu -> funkce funguje
+//   s jakýmkoli odvozeným modelem (Brownův, perzistentní, ...)
+std::vector<Trajektorie> simulujPohyb(const std::vector<Bunka>& bunky, const ModelPohybu& model,
                                       int sirka, int vyska);
 
 // Vykreslí snímky simulace: buňky vystřižené z původního snímku
