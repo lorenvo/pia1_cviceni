@@ -26,15 +26,20 @@ add_executable(segmentace
     src/segmentace.cpp
     src/sousede.cpp
     src/simulace.cpp
+    src/model_pohybu.cpp
     src/kresleni.cpp
     src/export.cpp
 )
 
 # --- kde hledat hlavičky (#include "...") ---
-target_include_directories(segmentace PRIVATE src external/stb)
+target_include_directories(segmentace PRIVATE src)
+# SYSTEM = cizí knihovna -> překladač v ní nehlásí varování
+target_include_directories(segmentace SYSTEM PRIVATE external/stb)
 
 # --- varování překladače (pomáhají najít chyby) ---
-target_compile_options(segmentace PRIVATE -Wall -Wextra)
+#   -Wconversion hlásí skryté převody typů, při kterých se může změnit
+#   hodnota (např. double -> int); v kódu je proto vždy static_cast
+target_compile_options(segmentace PRIVATE -Wall -Wextra -Wconversion)
 
 # --- cesta ke složce projektu -> program najde data/ odkudkoli ---
 target_compile_definitions(segmentace PRIVATE PROJEKT_DIR="${CMAKE_SOURCE_DIR}/")

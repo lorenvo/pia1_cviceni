@@ -6,6 +6,7 @@
 // #####################################################################
 #pragma once
 #include <string>
+#include <cstddef>   // size_t
 
 // PROJEKT_DIR doplní CMake (cesta ke složce projektu), takže program
 // najde data/ i když je spuštěn ze složky build/.
@@ -13,9 +14,9 @@
 #define PROJEKT_DIR ""
 #endif
 
-// --- cesty ---
-inline const std::string VSTUP_SNIMEK = std::string(PROJEKT_DIR) + "data/input/mikroskop_bunky.jpg";
-inline const std::string VYSTUP       = std::string(PROJEKT_DIR) + "data/output/";
+// --- výchozí cesty (použijí se, když program nedostane argumenty) ---
+inline const std::string VYCHOZI_VSTUP  = std::string(PROJEKT_DIR) + "data/input/mikroskop_bunky.jpg";
+inline const std::string VYCHOZI_VYSTUP = std::string(PROJEKT_DIR) + "data/output/";
 
 // --- segmentace ---
 inline constexpr int ROZMAZANI  = 1;    // poloměr rozmazání proti šumu [px]
@@ -24,7 +25,7 @@ inline constexpr int C_LOKALNI  = 3;    // o kolik musí být pixel světlejší
 inline constexpr int MIN_PLOCHA = 80;   // menší objekty = šum [px]
 
 // --- sousedé ---
-inline constexpr int K_SOUSEDU = 2;     // počet nejbližších sousedů
+inline constexpr size_t K_SOUSEDU = 2;  // počet nejbližších sousedů
 
 // --- simulace pohybu ---
 //  Orientačně: při 1 snímku = 10 min a 1 px ~ 0,65 um odpovídá
