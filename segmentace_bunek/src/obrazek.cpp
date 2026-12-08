@@ -31,6 +31,20 @@ ObrazekRGB::ObrazekRGB(int sirka, int vyska)
 }
 
 // ---------------------------------------------------------------------
+//  Převod šedotónu na RGB
+//  ": ObrazekRGB(sedy.sirka(), sedy.vyska())" = DELEGUJÍCÍ konstruktor:
+//  nejdřív se zavolá konstruktor výše (vytvoří černý obrázek správné
+//  velikosti), pak tělo jen doplní jas. Kód pro alokaci tak není dvakrát.
+// ---------------------------------------------------------------------
+ObrazekRGB::ObrazekRGB(const Obrazek& sedy, int jasProcent)
+    : ObrazekRGB(sedy.sirka(), sedy.vyska())
+{
+    for (size_t i = 0; i < sedy.pocetPixelu(); i++)
+        px_[3 * i] = px_[3 * i + 1] = px_[3 * i + 2] =
+            static_cast<unsigned char>(sedy[i] * jasProcent / 100);   // int -> 0..255
+}
+
+// ---------------------------------------------------------------------
 //  Načtení snímku
 //  stb_image načte JPG/PNG a rovnou ho převede na šedotón (1 kanál)
 //
@@ -40,14 +54,18 @@ ObrazekRGB::ObrazekRGB(int sirka, int vyska)
 //    jinak by zůstala obsazená (memory leak).
 //    Proto data hned zkopírujeme do std::vector - ten si paměť spravuje
 //    sám a uvolní ji automaticky, když obrázek zanikne.
+//  Rozměry se načtou nejdřív do lokálních w, h a do členů se zapíšou až
+//  po úspěšném načtení -> při chybě zůstane obrázek beze změny.
 //  Metoda třídy má přístup k private členům (sirka_, vyska_, px_).
 // ---------------------------------------------------------------------
 bool Obrazek::nacti(const std::string& cesta)
 {
-    int kanaly;
-    unsigned char* data = stbi_load(cesta.c_str(), &sirka_, &vyska_, &kanaly, 1);
-    if (!data) return false;                               // soubor nenalezen
-    px_.assign(data, data + sirka_ * vyska_);              // kopie do vektoru (ukazatel + počet = konec dat)
+    int w = 0, h = 0, kanaly = 0;
+    unsigned char* data = stbi_load(cesta.c_str(), &w, &h, &kanaly, 1);
+    if (!data) return false;                               // soubor nenalezen / nečitelný
+    sirka_ = w;
+    vyska_ = h;
+    px_.assign(data, data + static_cast<size_t>(w) * static_cast<size_t>(h));  // kopie do vektoru
     stbi_image_free(data);                                 // uvolnění paměti knihovny
     return true;
 }
@@ -55,7 +73,9 @@ bool Obrazek::nacti(const std::string& cesta)
 // ---------------------------------------------------------------------
 //  Uložení PNG
 //  poslední parametr stbi_write_png = počet bajtů na řádek;
-//  stbi_write_png vrací 0, když se zápis nepovede -> vypíšeme chybu
+//  stbi_write_png vrací 0, když se zápis nepovede -> vypíšeme chybu.
+//  (Míru komprese PNG lze nastavit proměnnou stbi_write_png_compression_level;
+//   vyzkoušeli jsme ji snížit, ale program to nezrychlilo -> výchozí hodnota.)
 // ---------------------------------------------------------------------
 bool Obrazek::uloz(const std::string& cesta) const
 {

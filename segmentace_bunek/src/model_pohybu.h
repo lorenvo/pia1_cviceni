@@ -26,7 +26,11 @@
 class ModelPohybu
 {
 public:
-    ModelPohybu(double S, double P) : S_(S), P_(P) {}
+    // explicit = konstruktor s jedním parametrem nesmí sloužit
+    // k "tichému" převodu čísla na model
+    //   sigma = S / sqrt(2): rozptyl rychlosti v jedné ose
+    //   (rychlost má 2 složky -> průměrná velikost rychlosti ~ S)
+    explicit ModelPohybu(double S) : sigma_(S / std::sqrt(2.0)) {}
 
     // virtuální destruktor: při mazání přes ukazatel na ModelPohybu
     // se zavolá i destruktor odvozené třídy
@@ -34,7 +38,7 @@ public:
 
     // Počáteční rychlost buňky (stejná pro všechny modely -> není virtual)
     //   nahodny = vektor dvou čísel z N(0,1)
-    Vektor2D pocatecniRychlost(const Vektor2D& nahodny) const { return sigma() * nahodny; }
+    Vektor2D pocatecniRychlost(const Vektor2D& nahodny) const { return sigma_ * nahodny; }
 
     // O kolik se buňka posune v jednom kroku [px]. Může změnit rychlost.
     // "= 0" -> čistě virtuální: každá odvozená třída ji MUSÍ napsat.
@@ -42,10 +46,7 @@ public:
 
 protected:
     // protected = vidí jen tato třída a třídy z ní odvozené
-    double sigma() const { return S_ / std::sqrt(2.0); }   // rozptyl rychlosti na osu
-
-    double S_;      // typická rychlost [px/snímek]
-    double P_;      // perzistence [snímky]
+    double sigma_;  // rozptyl rychlosti na osu [px/snímek]
 };
 
 // =====================================================================
@@ -54,7 +55,7 @@ protected:
 class BrownuvPohyb : public ModelPohybu
 {
 public:
-    BrownuvPohyb(double S, double P);
+    BrownuvPohyb(double S, double P);      // S = typická rychlost, P = perzistence
     Vektor2D krok(Vektor2D& rychlost, const Vektor2D& nahodny) const override;
 
 private:

@@ -2,6 +2,8 @@
 
 Semestrální projekt z předmětu **Programování inženýrských aplikací I (PIA I)**, ČVUT FS.
 
+**Autoři:** Adéla Fučíková, Vojtěch Lorenc
+
 Zadání: *Zpracování obrazu – segmentace či trasování buněk v buněčné biologii.*
 Ve snímku z fluorescenčního mikroskopu program najde jednotlivá buněčná jádra, změří jejich polohu,
 velikost a vzdálenosti k sousedům a následně nasimuluje pohyb nalezených buněk dvěma modely –
@@ -51,6 +53,8 @@ Návratový kód: `0` = úspěch, `1` = chyba (snímek nelze načíst, nenalezen
 
 ## Vstupy a výstupy
 
+Všechny cesty v tomto oddílu jsou uvedené relativně ke složce `segmentace_bunek/`.
+
 **Vstup:** šedotónový (nebo barevný – převede se) snímek JPG/PNG s fluorescenčně značenými jádry,
 výchozí `data/input/mikroskop_bunky.jpg` (608 × 592 px).
 
@@ -77,24 +81,28 @@ Animace nejsou v gitu (dají se kdykoli znovu vygenerovat); GIF lze vytvořit p�
 ## Struktura projektu
 
 ```
-segmentace_bunek/
-├── CMakeLists.txt           návod pro sestavení
-├── README.md
-├── external/stb/            knihovna stb (načtení/uložení obrázků)
-├── data/
-│   ├── input/               vstupní snímek
-│   └── output/              výsledky (vytvoří program)
-└── src/
-    ├── main.cpp             řízení výpočtu: argumenty, A) analýza snímku, B) simulace
-    ├── parametry.h          všechny nastavitelné konstanty na jednom místě
-    ├── obrazek.h/.cpp       třídy Obrazek a ObrazekRGB, načítání a ukládání
-    ├── segmentace.h/.cpp    rozpoznání buněk v jednom snímku
-    ├── sousede.h/.cpp       nejbližší sousedé a jejich vzdálenosti
-    ├── vektor2d.h           2D vektor s přetíženými operátory
-    ├── model_pohybu.h/.cpp  ModelPohybu -> BrownuvPohyb, PerzistentniPohyb
-    ├── simulace.h/.cpp      simulace pohybu, vykreslení snímků, statistika
-    ├── kresleni.h/.cpp      obrysy, úsečky, křížky, číslice, trajektorie
-    └── export.h/.cpp        CSV tabulky
+pia1_cviceni/
+├── README.md                          tento soubor
+├── Pseudokod_segmentace_bunek_final.pdf   pseudokód programu (podklad k prezentaci)
+└── segmentace_bunek/                  složka projektu
+    ├── CMakeLists.txt                 návod pro sestavení
+    ├── .gitignore                     co se nenahrává do gitu (build/, animace)
+    ├── .vscode/tasks.json             sestavení a spuštění z VSCodia
+    ├── external/stb/                  knihovna stb (načtení/uložení obrázků)
+    ├── data/
+    │   ├── input/                     vstupní snímek
+    │   └── output/                    výsledky (vytvoří program)
+    └── src/
+        ├── main.cpp                   řízení výpočtu: argumenty, A) analýza snímku, B) simulace
+        ├── parametry.h                všechny nastavitelné konstanty na jednom místě
+        ├── obrazek.h/.cpp             třídy Obrazek a ObrazekRGB, načítání a ukládání
+        ├── segmentace.h/.cpp          rozpoznání buněk v jednom snímku
+        ├── sousede.h/.cpp             nejbližší sousedé a jejich vzdálenosti
+        ├── vektor2d.h                 2D vektor s přetíženými operátory
+        ├── model_pohybu.h/.cpp        ModelPohybu -> BrownuvPohyb, PerzistentniPohyb
+        ├── simulace.h/.cpp            simulace pohybu, vykreslení snímků, statistika
+        ├── kresleni.h/.cpp            obrysy, úsečky, křížky, číslice, trajektorie
+        └── export.h/.cpp              CSV tabulky
 ```
 
 Závislosti modulů:
@@ -153,10 +161,10 @@ x(t+1) = x(t) + v(t+1)
 
 Výsledek pro výchozí snímek (190 buněk, 60 snímků, S = 2 px/snímek, P = 10 snímků, s odpuzováním):
 
-| model | průměrná dráha | průměrné posunutí | přímost |
-|---|---|---|---|
-| Brownův pohyb | 447 px | 52 px | 0,12 |
-| perzistentní pohyb | 100 px | 33 px | 0,33 |
+| model | průměrná dráha | průměrné posunutí | průměrná rychlost | přímost |
+|---|---|---|---|---|
+| Brownův pohyb | 447 px | 52 px | 7,57 px/snímek | 0,12 |
+| perzistentní pohyb | 100 px | 33 px | 1,70 px/snímek | 0,33 |
 
 ---
 
@@ -174,6 +182,9 @@ Výsledek pro výchozí snímek (190 buněk, 60 snímků, S = 2 px/snímek, P = 
 | `SIM_PERZISTENCE` | 10.0 | P – doba perzistence [snímky] |
 | `SIM_SEED` | 42 | seed generátoru (stejný seed = stejný výsledek) |
 | `SIM_ODPUZOVANI` | true | zapnutí odpuzování buněk |
+| `SIM_ITERACE_ODPUZOVANI` | 3 | kolikrát se v jednom kroku kontrolují překryvy buněk |
+| `SIM_SUM` | 1.5 | směrodatná odchylka šumu pozadí ve snímcích simulace [jas] |
+| `DELKA_OCASKU` | 10 | kolik posledních poloh ukazuje „ocásek“ v animaci [snímky] |
 
 Orientačně: při 1 snímku = 10 min a 1 px ≈ 0,65 µm odpovídá S = 2 px/snímek rychlosti ≈ 8 µm/h
 a P = 10 snímků perzistenci ≈ 100 min, což jsou řádově hodnoty měřené u buněk v kultuře.
@@ -189,21 +200,23 @@ a P = 10 snímků perzistenci ≈ 100 min, což jsou řádově hodnoty měřené
 | 3 | `std::vector`, `std::array`, `size_t`, `reserve()`, reference a ukazatele | `kresleni.cpp`, `sousede.cpp`, `obrazek.cpp` |
 | 4 | 2D obrázek v 1D poli (`indexPixelu`), členění do funkcí | `obrazek.h`, `main.cpp` |
 | 5 | `std::map`, kontroly vstupů a `std::cerr`, `const auto&` | `main.cpp`, `export.cpp` |
-| 6 | třídy, konstruktory, `private` data, gettery | `obrazek.h/.cpp` |
+| 6 | třídy, konstruktory (i delegující a `explicit`), `private` data, gettery, iterátory `begin()/end()` | `obrazek.h/.cpp` |
 | 7 | přetížení operátorů (`img(x, y)`, `img[i]`, `Vektor2D`) | `obrazek.h`, `vektor2d.h` |
 | 8 | dědičnost, `virtual`, `override`, abstraktní třída; CMake | `model_pohybu.h/.cpp`, `CMakeLists.txt` |
-| 9 | `std::unique_ptr`, lambdy, `std::transform`, `std::accumulate`, `std::replace_if` | `main.cpp`, `segmentace.cpp`, `simulace.cpp` |
+| 9 | `std::unique_ptr`, lambdy, `std::transform`, `std::accumulate`, `std::replace_if`, `std::partial_sort`, `std::move` | `main.cpp`, `segmentace.cpp`, `sousede.cpp`, `simulace.cpp` |
 
 ---
 
 ## Použití AI
 
-Při vývoji byl použit model **Claude (Anthropic)**. Commity s kódem vytvořeným s pomocí AI jsou
-označené řádkem `Co-Authored-By: Claude …` v popisu commitu.
+Při vývoji byl použit model **Claude (Anthropic)**. **Všechny commity s kódem v tomto repozitáři byly
+připraveny s pomocí AI.** Od pull requestu #2 jsou označené řádkem `Co-Authored-By: Claude …` v popisu
+commitu; starší commity `113af59`, `5dc5f56` a `80de0d7` toto označení v popisu nemají, přestože také
+vznikly s pomocí AI. Každou část kódu autoři prošli a umí ji vysvětlit.
 
 ## Zdroje
 
-- N. Otsu: *A Threshold Selection Method from Gray-Level Histograms*, IEEE Trans. SMC, 1979.
-- D. B. Brückner, C. P. Broedersz: *Learning dynamical models of single and collective cell migration: a review*, 2023 – [arXiv:2309.00545](https://arxiv.org/abs/2309.00545)
-- D. Selmeczi a kol.: *Cell motility as persistent random motion*, Biophys. J. 2005 – [PMC1366641](https://pmc.ncbi.nlm.nih.gov/articles/PMC1366641)
+- N. Otsu: *A Threshold Selection Method from Gray-Level Histograms*. IEEE Transactions on Systems, Man, and Cybernetics **9**(1), 62–66 (1979). doi:[10.1109/TSMC.1979.4310076](https://doi.org/10.1109/TSMC.1979.4310076)
+- D. B. Brückner, C. P. Broedersz: *Learning dynamical models of single and collective cell migration: a review*. Reports on Progress in Physics **87**(5), 056601 (2024). doi:[10.1088/1361-6633/ad36d2](https://doi.org/10.1088/1361-6633/ad36d2), preprint [arXiv:2309.00545](https://arxiv.org/abs/2309.00545)
+- D. Selmeczi, S. Mosler, P. H. Hagedorn, N. B. Larsen, H. Flyvbjerg: *Cell Motility as Persistent Random Motion: Theories from Experiments*. Biophysical Journal **89**(2), 912–931 (2005). doi:[10.1529/biophysj.105.061150](https://doi.org/10.1529/biophysj.105.061150), [PMC1366641](https://pmc.ncbi.nlm.nih.gov/articles/PMC1366641)
 - Knihovna stb: <https://github.com/nothings/stb>

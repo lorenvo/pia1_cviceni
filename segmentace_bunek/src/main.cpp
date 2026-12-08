@@ -55,6 +55,7 @@
 #include <cstdio>      // snprintf
 #include <cmath>       // lround
 #include <filesystem>  // vytvoření výstupních složek
+#include <system_error> // std::error_code
 
 // #####################################################################
 //  POMOCNÉ FUNKCE - každá dělá jednu věc
@@ -86,7 +87,7 @@ void kresliVzdalenosti(ObrazekRGB& img, const std::vector<Bunka>& bunky,
 void ulozObrazekDrah(const Obrazek& snimek, const std::vector<Trajektorie>& traj,
                      const std::string& cesta)
 {
-    ObrazekRGB drahy = naRGB(snimek, 60);
+    ObrazekRGB drahy(snimek, 60);              // ztmavený snímek (60 % jasu)
     for (const auto& tr : traj)
     {
         kresliTrajektorii(drahy, tr, 0, SIM_SNIMKU - 1);
@@ -108,14 +109,14 @@ void ulozAnimaci(const std::vector<Obrazek>& snimky, const std::vector<Trajektor
     std::filesystem::create_directories(slozka);
     for (int t = 0; t < SIM_SNIMKU; t++)
     {
-        ObrazekRGB snimekRGB = naRGB(snimky[t]);
+        ObrazekRGB snimekRGB(snimky[static_cast<size_t>(t)]);
         for (const auto& tr : traj)
         {
             kresliTrajektorii(snimekRGB, tr, t - DELKA_OCASKU, t);
             unsigned char r, g, b;
             barvaTrajektorie(tr.id, r, g, b);
-            kresliKrizek(snimekRGB, static_cast<int>(tr.body[t].x),
-                                    static_cast<int>(tr.body[t].y), 3, r, g, b);
+            const Bod& bod = tr.body[static_cast<size_t>(t)];   // poloha v čase t
+            kresliKrizek(snimekRGB, static_cast<int>(bod.x), static_cast<int>(bod.y), 3, r, g, b);
         }
         char jmeno[32];
         std::snprintf(jmeno, sizeof(jmeno), "/f%03d.png", t);
@@ -149,7 +150,8 @@ void vypisPrumernouStatistiku(const std::vector<Trajektorie>& traj, const std::s
     double n = static_cast<double>(traj.size());          // počet buněk pro průměr
     std::cout << "  " << nazev << ": prumerna draha " << soucet.draha / n
               << " px, posunuti " << soucet.posunuti / n
-              << " px, primost " << soucet.primost / n << "\n";
+              << " px, rychlost " << soucet.rychlost / n
+              << " px/snimek, primost " << soucet.primost / n << "\n";
 }
 
 // #####################################################################
@@ -172,7 +174,7 @@ void analyzaSnimku(const Obrazek& snimek, const Segmentace& s, const std::string
     s.maska.uloz(vystup + "1_maska.png");
 
     // --- výstup 2: snímek se zelenými obrysy ---
-    ObrazekRGB obrysy = naRGB(snimek);
+    ObrazekRGB obrysy(snimek);                // šedý snímek -> barevný
     kresliObrysy(obrysy, s.stitky);
     obrysy.uloz(vystup + "2_obrysy.png");
 
@@ -271,7 +273,16 @@ int main(int argc, char* argv[])
     if (vystup.empty()) vystup = "./";              // prázdný argument = aktuální složka
     else if (vystup.back() != '/') vystup += '/';   // složka musí končit lomítkem
 
-    std::filesystem::create_directories(vystup);    // vytvoří výstupní složku, pokud chybí
+    // vytvoří výstupní složku, pokud chybí; chyba (např. chybí oprávnění)
+    // se vrátí v proměnné "chyba" místo výjimky, která by program shodila
+    std::error_code chyba;
+    std::filesystem::create_directories(vystup, chyba);
+    if (chyba)
+    {
+        std::cerr << "Chyba: vystupni slozku nelze vytvorit: " << vystup
+                  << " (" << chyba.message() << ")\n";
+        return EXIT_FAILURE;
+    }
 
     // --- načtení a segmentace (společné pro A i B) ---
     Obrazek snimek;

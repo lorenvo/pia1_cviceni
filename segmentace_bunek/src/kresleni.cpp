@@ -7,38 +7,34 @@
 #include <array>
 
 // ---------------------------------------------------------------------
-//  Převod šedotónu na RGB
-// ---------------------------------------------------------------------
-ObrazekRGB naRGB(const Obrazek& img, int jas_procent)
-{
-    ObrazekRGB out(img.sirka(), img.vyska());          // konstruktor: černý obrázek
-    std::vector<unsigned char>& rgb = out.pixely();    // reference -> píšeme přímo do out
-    for (size_t i = 0; i < img.pocetPixelu(); i++)
-        rgb[3 * i] = rgb[3 * i + 1] = rgb[3 * i + 2] =
-            static_cast<unsigned char>(img[i] * jas_procent / 100);   // int -> 0..255
-    return out;
-}
-
-// ---------------------------------------------------------------------
 //  Obrysy buněk (zeleně)
+//  Pixel je na obrysu, když patří buňce a aspoň jeden ze 4 sousedů má
+//  jiné ID (jiná buňka nebo pozadí), nebo leží na okraji obrázku.
 // ---------------------------------------------------------------------
 void kresliObrysy(ObrazekRGB& img, const std::vector<int>& stitky)
 {
     int W = img.sirka(), H = img.vyska();
+    // lambda: ID buňky v pixelu (x, y) - kratší zápis než celý index
+    auto stitek = [&](int x, int y) { return stitky[static_cast<size_t>(indexPixelu(x, y, W))]; };
+
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++)
         {
-            int s = stitky[indexPixelu(x, y, W)];
+            int s = stitek(x, y);
             if (s == 0) continue;                          // pozadí přeskočit
+            // || se vyhodnocuje zleva a skončí u první pravdy -> na okraji
+            // obrázku se sousedé mimo obrázek vůbec nečtou
             bool hrana = (x == 0 || y == 0 || x == W - 1 || y == H - 1) ||   // okraj obrázku
-                         stitky[indexPixelu(x - 1, y, W)] != s || stitky[indexPixelu(x + 1, y, W)] != s ||
-                         stitky[indexPixelu(x, y - 1, W)] != s || stitky[indexPixelu(x, y + 1, W)] != s;
+                         stitek(x - 1, y) != s || stitek(x + 1, y) != s ||
+                         stitek(x, y - 1) != s || stitek(x, y + 1) != s;
             if (hrana) img.nastav(x, y, 0, 255, 0);
         }
 }
 
 // ---------------------------------------------------------------------
 //  Úsečka - Bresenhamův algoritmus (jen celočíselné operace)
+//  V každém kroku se posune o 1 px vodorovně, svisle nebo šikmo podle
+//  toho, jak daleko je od ideální přímky (proměnná "chyba").
 // ---------------------------------------------------------------------
 void kresliCaru(ObrazekRGB& img, int x0, int y0, int x1, int y1,
                 unsigned char r, unsigned char g, unsigned char b)
@@ -57,7 +53,7 @@ void kresliCaru(ObrazekRGB& img, int x0, int y0, int x1, int y1,
 }
 
 // ---------------------------------------------------------------------
-//  Křížek
+//  Křížek: vodorovná a svislá čárka délky 2*vel+1 se středem v (x, y)
 // ---------------------------------------------------------------------
 void kresliKrizek(ObrazekRGB& img, int x, int y, int vel,
                   unsigned char r, unsigned char g, unsigned char b)
@@ -71,7 +67,9 @@ void kresliKrizek(ObrazekRGB& img, int x, int y, int vel,
 
 // ---------------------------------------------------------------------
 //  Kóta - číslo fontem 3x5 px
-//  Každý řádek číslice = 3 bity, např. 7 = 111 (plný), 5 = 101 (krajní)
+//  Každý řádek číslice = 3 bity, např. 7 = 111 (plný), 5 = 101 (krajní).
+//  (4 >> sl) postupně dá masky 100, 010, 001 -> levý, prostřední,
+//  pravý sloupec. Číslice jsou od sebe 4 px (3 px znak + 1 px mezera).
 // ---------------------------------------------------------------------
 void kresliCislo(ObrazekRGB& img, int x, int y, int cislo, int meritko)
 {
@@ -84,13 +82,14 @@ void kresliCislo(ObrazekRGB& img, int x, int y, int cislo, int meritko)
     for (size_t c = 0; c < text.size(); c++)       // každá číslice
     {
         size_t d = static_cast<size_t>(text[c] - '0');   // znak -> číslo 0-9 (index do fontu)
+        int x0 = x + static_cast<int>(c) * 4 * meritko;  // levý okraj této číslice
         for (int radek = 0; radek < 5; radek++)
             for (int sl = 0; sl < 3; sl++)
-                if (font[d][radek] & (4 >> sl))    // svítí tento pixel?
-                    for (int my = 0; my < meritko; my++)
-                        for (int mx = 0; mx < meritko; mx++)
-                            img.nastav(x + (static_cast<int>(c) * 4 + sl) * meritko + mx,
-                                       y + radek * meritko + my, 255, 255, 0);
+                if (font[d][static_cast<size_t>(radek)] & (4 >> sl))    // svítí tento pixel?
+                    for (int my = 0; my < meritko; my++)       // zvětšení: 1 bod fontu
+                        for (int mx = 0; mx < meritko; mx++)   // = čtverec meritko x meritko
+                            img.nastav(x0 + sl * meritko + mx, y + radek * meritko + my,
+                                       255, 255, 0);
     }
 }
 
@@ -110,7 +109,8 @@ void barvaTrajektorie(int id, unsigned char& r, unsigned char& g, unsigned char&
 }
 
 // ---------------------------------------------------------------------
-//  Trajektorie (lomená čára) - kreslí body s časem od tOd do tDo
+//  Trajektorie (lomená čára) - kreslí úseky mezi po sobě jdoucími
+//  polohami, jejichž čas leží v rozsahu tOd..tDo
 // ---------------------------------------------------------------------
 void kresliTrajektorii(ObrazekRGB& img, const Trajektorie& tr, int tOd, int tDo)
 {
