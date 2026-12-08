@@ -7,6 +7,11 @@
 #include <random>
 #include <cmath>
 #include <algorithm>
+#include <utility>   // std::move
+
+// Ludolfovo číslo. M_PI z <cmath> není součástí standardu C++ (na
+// některých překladačích chybí), proto vlastní konstanta.
+static constexpr double PI = 3.14159265358979323846;
 
 // ---------------------------------------------------------------------
 //  Odraz od okraje obrázku
@@ -94,7 +99,7 @@ std::vector<Trajektorie> simulujPohyb(const std::vector<Bunka>& bunky, const Mod
 
     // --- poloměr buňky = poloměr kruhu se stejnou plochou: r = sqrt(A / pi) ---
     std::vector<double> polomer(n);
-    for (size_t i = 0; i < n; i++) polomer[i] = std::sqrt(bunky[i].plocha / M_PI);
+    for (size_t i = 0; i < n; i++) polomer[i] = std::sqrt(bunky[i].plocha / PI);
 
     // --- časové kroky ---
     //  Nové polohy se počítají do zvláštního pole poloha ("nová časová
@@ -144,20 +149,21 @@ std::vector<Obrazek> vykresliSimulaci(const Obrazek& snimek, const Segmentace& s
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++)
         {
-            int s = seg.stitky[indexPixelu(x, y, W)];
+            int s = seg.stitky[static_cast<size_t>(indexPixelu(x, y, W))];
             if (s == 0) continue;                        // pozadí
-            const Bunka& b = seg.bunky[s - 1];
-            zaplaty[s - 1].dx.push_back(x - static_cast<int>(std::lround(b.sx)));
-            zaplaty[s - 1].dy.push_back(y - static_cast<int>(std::lround(b.sy)));
-            zaplaty[s - 1].jas.push_back(snimek(x, y));
+            size_t k = static_cast<size_t>(s - 1);      // index buňky
+            const Bunka& b = seg.bunky[k];
+            zaplaty[k].dx.push_back(x - static_cast<int>(std::lround(b.sx)));
+            zaplaty[k].dy.push_back(y - static_cast<int>(std::lround(b.sy)));
+            zaplaty[k].jas.push_back(snimek(x, y));
         }
 
     // --- b) průměrný jas pozadí (pixely mimo buňky) ---
     double suma = 0;
     int pocet = 0;
-    for (int i = 0; i < W * H; i++)
+    for (size_t i = 0; i < snimek.pocetPixelu(); i++)
         if (seg.stitky[i] == 0) { suma += snimek[i]; pocet++; }
-    double pozadi = suma / pocet;
+    double pozadi = (pocet > 0) ? suma / pocet : 0.0;   // ochrana před dělením nulou
 
     // --- c) snímky: pozadí se šumem + buňky na nových polohách ---
     std::mt19937 generator(SIM_SEED + 1);
@@ -168,14 +174,15 @@ std::vector<Obrazek> vykresliSimulaci(const Obrazek& snimek, const Segmentace& s
     for (int t = 0; t < SIM_SNIMKU; t++)
     {
         Obrazek f(W, H);                                 // konstruktor: obrázek W x H
-        for (auto& v : f.pixely())                             // pozadí + šum
+        for (auto& v : f)                                // pozadí + šum (každý pixel)
             v = static_cast<unsigned char>(std::clamp(pozadi + sum(generator), 0.0, 255.0));
 
         for (size_t k = 0; k < traj.size(); k++)         // každou buňku vložit
         {
             // std::lround vrací long -> převod na int
-            int cx = static_cast<int>(std::lround(traj[k].body[t].x));
-            int cy = static_cast<int>(std::lround(traj[k].body[t].y));
+            const Bod& bod = traj[k].body[static_cast<size_t>(t)];
+            int cx = static_cast<int>(std::lround(bod.x));
+            int cy = static_cast<int>(std::lround(bod.y));
             const Zaplata& z = zaplaty[k];
             for (size_t p = 0; p < z.jas.size(); p++)
             {
@@ -183,7 +190,9 @@ std::vector<Obrazek> vykresliSimulaci(const Obrazek& snimek, const Segmentace& s
                 if (x >= 0 && y >= 0 && x < W && y < H) f(x, y) = z.jas[p];
             }
         }
-        snimky.push_back(f);
+        // std::move: snímek se do vektoru PŘESUNE (předá se jeho paměť),
+        // místo aby se kopírovalo všech W x H pixelů; f už dál nepotřebujeme
+        snimky.push_back(std::move(f));
     }
     return snimky;
 }
@@ -194,12 +203,14 @@ std::vector<Obrazek> vykresliSimulaci(const Obrazek& snimek, const Segmentace& s
 Statistika spocitejStatistiku(const Trajektorie& tr)
 {
     Statistika s;
+    if (tr.body.size() < 2) return s;     // méně než 2 polohy = žádný pohyb (vše 0)
     for (size_t i = 1; i < tr.body.size(); i++)
         s.draha += std::hypot(tr.body[i].x - tr.body[i - 1].x, tr.body[i].y - tr.body[i - 1].y);
     s.posunuti = std::hypot(tr.body.back().x - tr.body.front().x,
                             tr.body.back().y - tr.body.front().y);
-    if (tr.body.size() > 1)       // pozor: size_t nemůže být záporné, 0 - 1 by "přeteklo"
-        s.rychlost = s.draha / static_cast<double>(tr.body.size() - 1);   // dráha / počet kroků
+    // size() - 1 je bezpečné: výše je zaručeno size() >= 2
+    // (u size_t by 0 - 1 "přeteklo" na obří kladné číslo)
+    s.rychlost = s.draha / static_cast<double>(tr.body.size() - 1);   // dráha / počet kroků
     if (s.draha > 0) s.primost  = s.posunuti / s.draha;
     return s;
 }

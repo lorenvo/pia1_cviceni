@@ -1,2 +1,4 @@
 build/
 Fluo-N2DL-HeLa*
+# animace se daji kdykoli znovu vygenerovat -> nejsou v gitu
+data/output/animace_*/

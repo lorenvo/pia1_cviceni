@@ -69,21 +69,26 @@ public:
     Obrazek(int sirka, int vyska, unsigned char hodnota = 0);  // vyplněný hodnotou
 
     // --- přístup k pixelu přes souřadnice: img(x, y) ---
-    unsigned char& operator()(int x, int y)       { return px_[indexPixelu(x, y, sirka_)]; }  // čtení i zápis
-    unsigned char  operator()(int x, int y) const { return px_[indexPixelu(x, y, sirka_)]; }  // jen čtení
+    //  index je int (souřadnice), vector chce size_t -> výslovný převod
+    unsigned char& operator()(int x, int y)       { return px_[static_cast<size_t>(indexPixelu(x, y, sirka_))]; }  // čtení i zápis
+    unsigned char  operator()(int x, int y) const { return px_[static_cast<size_t>(indexPixelu(x, y, sirka_))]; }  // jen čtení
 
     // --- přístup k pixelu přes index do 1D pole: img[i] ---
     unsigned char& operator[](size_t i)       { return px_[i]; }
     unsigned char  operator[](size_t i) const { return px_[i]; }
 
+    // --- iterátory: obrázek jde projít jako kontejner ---
+    //  for (auto& v : img) { ... }   nebo   std::transform(img.begin(), img.end(), ...)
+    //  (vrací iterátory vnitřního vektoru; samotný vektor zůstává private)
+    std::vector<unsigned char>::iterator       begin()       { return px_.begin(); }
+    std::vector<unsigned char>::iterator       end()         { return px_.end(); }
+    std::vector<unsigned char>::const_iterator begin() const { return px_.begin(); }
+    std::vector<unsigned char>::const_iterator end()   const { return px_.end(); }
+
     // --- gettery ---
     int sirka() const { return sirka_; }
     int vyska() const { return vyska_; }
     size_t pocetPixelu() const { return px_.size(); }
-
-    // --- celé pole pixelů (pro cykly "for (auto& v : img.pixely())") ---
-    std::vector<unsigned char>&       pixely()       { return px_; }
-    const std::vector<unsigned char>& pixely() const { return px_; }
 
     // --- načtení a uložení ---
     bool nacti(const std::string& cesta);        // JPG/PNG -> šedotón; false = chyba
@@ -101,6 +106,12 @@ public:
     ObrazekRGB() = default;
     ObrazekRGB(int sirka, int vyska);            // černý obrázek
 
+    // Převod šedotónu na barvu: R = G = B = jas * jasProcent / 100
+    // (jasProcent < 100 obrázek ztmaví, aby barevné čáry víc vynikly).
+    // explicit = převod se nestane "potichu" (např. při předání Obrazku
+    // do funkce, která chce ObrazekRGB) - musí se napsat výslovně.
+    explicit ObrazekRGB(const Obrazek& sedy, int jasProcent = 100);
+
     // Obarví pixel (x, y); pixely mimo obrázek se ignorují
     void nastav(int x, int y, unsigned char r, unsigned char g, unsigned char b)
     {
@@ -111,10 +122,6 @@ public:
 
     int sirka() const { return sirka_; }
     int vyska() const { return vyska_; }
-
-    // přímý přístup k bajtům (R, G, B, R, G, B, ...)
-    std::vector<unsigned char>&       pixely()       { return px_; }
-    const std::vector<unsigned char>& pixely() const { return px_; }
 
     bool uloz(const std::string& cesta) const;   // PNG; false = chyba
 
