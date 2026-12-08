@@ -10,6 +10,8 @@ Brownovým pohybem a biologicky odpovídající perzistentní náhodnou procház
 Program je napsaný v C++17 bez externích knihoven pro zpracování obrazu – jediná použitá knihovna
 je [stb](https://github.com/nothings/stb) pro načtení JPG/PNG a uložení PNG.
 
+**Pseudokód programu:** [Pseudokod_segmentace_bunek_final.pdf](Pseudokod_segmentace_bunek_final.pdf) – vstupy a výstupy, hlavní algoritmy, modely pohybu a členění kódu.
+
 | Vstupní snímek | Nalezené buňky (obrysy) | Vzdálenosti k sousedům |
 |---|---|---|
 | ![vstup](segmentace_bunek/data/input/mikroskop_bunky.jpg) | ![obrysy](segmentace_bunek/data/output/2_obrysy.png) | ![vzdalenosti](segmentace_bunek/data/output/3_vzdalenosti.png) |
