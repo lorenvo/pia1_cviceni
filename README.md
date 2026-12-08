@@ -12,11 +12,11 @@ je [stb](https://github.com/nothings/stb) pro načtení JPG/PNG a uložení PNG.
 
 | Vstupní snímek | Nalezené buňky (obrysy) | Vzdálenosti k sousedům |
 |---|---|---|
-| ![vstup](data/input/mikroskop_bunky.jpg) | ![obrysy](data/output/2_obrysy.png) | ![vzdalenosti](data/output/3_vzdalenosti.png) |
+| ![vstup](segmentace_bunek/data/input/mikroskop_bunky.jpg) | ![obrysy](segmentace_bunek/data/output/2_obrysy.png) | ![vzdalenosti](segmentace_bunek/data/output/3_vzdalenosti.png) |
 
 | Simulace – Brownův pohyb | Simulace – perzistentní pohyb |
 |---|---|
-| ![brown](data/output/4_drahy_brown.png) | ![perzistentni](data/output/4_drahy_perzistentni.png) |
+| ![brown](segmentace_bunek/data/output/4_drahy_brown.png) | ![perzistentni](segmentace_bunek/data/output/4_drahy_perzistentni.png) |
 
 ---
 
@@ -26,6 +26,7 @@ Požadavky: překladač C++17 (`g++` nebo `clang++`), `cmake` ≥ 3.16.
 
 ```bash
 sudo apt install -y g++ cmake          # Ubuntu
+cd segmentace_bunek                    # složka projektu
 cmake -S . -B build                    # jednou: připraví sestavení do složky build/
 cmake --build build -j                 # po každé změně kódu (přeloží jen změněné soubory)
 ./build/segmentace                     # spuštění
