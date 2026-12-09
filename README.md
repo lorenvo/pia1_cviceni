@@ -21,6 +21,9 @@ je [stb](https://github.com/nothings/stb) pro načtení JPG/PNG a uložení PNG.
 | Simulace – Brownův pohyb | Simulace – perzistentní pohyb |
 |---|---|
 | ![brown](segmentace_bunek/data/output/4_drahy_brown.png) | ![perzistentni](segmentace_bunek/data/output/4_drahy_perzistentni.png) |
+| ![animace brown](segmentace_bunek/data/output/simulace_brown.gif) | ![animace perzistentni](segmentace_bunek/data/output/simulace_perzistentni.gif) |
+
+Videa ve vyšší kvalitě: [simulace_brown.mp4](segmentace_bunek/data/output/simulace_brown.mp4), [simulace_perzistentni.mp4](segmentace_bunek/data/output/simulace_perzistentni.mp4)
 
 ---
 
@@ -73,8 +76,12 @@ výchozí `data/input/mikroskop_bunky.jpg` (608 × 592 px).
 | `<model>_souhrn.csv` | `id_bunky; draha_px; posunuti_px; rychlost_px_za_snimek; primost` |
 
 `<model>` je `brown` nebo `perzistentni`. CSV soubory používají oddělovač `;` (otevřou se přímo v Excelu/Numbers).
-Animace nejsou v gitu (dají se kdykoli znovu vygenerovat); GIF lze vytvořit příkazem
-`convert -delay 12 -loop 0 data/output/animace_perzistentni/f*.png perzistentni.gif`.
+Jednotlivé snímky animace nejsou v gitu (dají se kdykoli znovu vygenerovat); v gitu jsou z nich složená
+videa `simulace_<model>.mp4` a `simulace_<model>.gif` (10 snímků/s). Vytvoří je program `ffmpeg`:
+
+```bash
+ffmpeg -framerate 10 -i data/output/animace_brown/f%03d.png -c:v libx264 -crf 23 -pix_fmt yuv420p data/output/simulace_brown.mp4
+```
 
 ---
 
